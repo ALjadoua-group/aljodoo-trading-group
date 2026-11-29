@@ -3564,59 +3564,44 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 
 <script>
 (function(){
-  // 1) تنظيف العملية الغلط اللي سببت الصفحة البيضاء - مرة واحدة فقط
-  function cleanBadAgentsOps(){
-    if(localStorage.getItem('jd_agents_cleaned_v1')==='1') return;
-    try{
-      var raw=localStorage.getItem('taswiya_data');
-      if(!raw) return;
-      var d=JSON.parse(raw);
-      if(!d || !d.agents) { localStorage.setItem('jd_agents_cleaned_v1','1'); return; }
-      var ids=[];
-      // taswiya_data.agents ممكن يكون {list:[...]} أو [...]
-      function collect(arr){
-        if(!Array.isArray(arr)) return 0;
-        var n=arr.length;
-        arr.forEach(function(it){ if(it && it.id) ids.push(String(it.id)); });
-        return n;
-      }
-      var count=0;
-      if(Array.isArray(d.agents)) count=collect(d.agents);
-      else if(typeof d.agents==='object'){
-        Object.keys(d.agents).forEach(function(sub){
-          count+=collect(d.agents[sub]);
-        });
-      }
-      if(count===0){ localStorage.setItem('jd_agents_cleaned_v1','1'); return; }
-      // احذف من Firebase حتى لا يرجع بالمزامنة
-      ids.forEach(function(id){
-        try{ if(window.__fbDeleteTx) window.__fbDeleteTx(id); }catch(e){}
-      });
-      // احذف محلياً
-      delete d.agents;
-      localStorage.setItem('taswiya_data', JSON.stringify(d));
-      localStorage.setItem('jd_agents_cleaned_v1','1');
-      // أعد التحميل مرة واحدة حتى تختفي البيضاء
-      setTimeout(function(){ location.reload(); }, 800);
-    }catch(e){}
-  }
   function hideAgentsAdd(){
-    var all=document.querySelectorAll('div');
+    // الفورم عنوانه: "إضافة عملية جديدة • كشف الوكلاء"
+    // ندور على أي عنصر يحتوي على "إضافة" و "كشف الوكلاء" سوة
+    var all = document.querySelectorAll('div, h3, h4, span');
     for(var i=0;i<all.length;i++){
       var el=all[i];
-      if(el.textContent && el.textContent.indexOf('إضافة كشف الوكلاء')>=0 && el.textContent.length<150){
-        var card=el.parentElement;
-        for(var j=0;j<3 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0) break; card=card.parentElement; }
-        if(card && card.style.display!=='none'){
-          card.style.display='none';
-          if(!document.getElementById('jd-agents-noadd')){
-            var note=document.createElement('div');
-            note.id='jd-agents-noadd';
-            note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin-bottom:12px';
-            note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.';
-            card.parentElement.insertBefore(note, card);
+      var t=el.textContent||'';
+      if(t.indexOf('إضافة')>=0 && t.indexOf('كشف الوكلاء')>=0 && t.length<200){
+        // اصعد للبطاقة الكاملة اللي بيها المبلغ والبيان
+        var card=el;
+        for(var j=0;j<6 && card;j++){
+          if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0 && card.textContent.indexOf('إضافة')>=0){
+            // تأكد انها بطاقة الفورم، مو الصفحة كلها
+            if(card.className && (card.className.indexOf('rounded')>=0 || card.className.indexOf('border')>=0)){
+              if(card.style.display!=='none'){
+                card.style.display='none';
+                if(!document.getElementById('jd-agents-noadd')){
+                  var note=document.createElement('div');
+                  note.id='jd-agents-noadd';
+                  note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin:12px';
+                  note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.';
+                  card.parentElement.insertBefore(note, card);
+                }
+              }
+              break;
+            }
           }
+          card=card.parentElement;
         }
+      }
+    }
+    // طريقة ثانية: CSS - اخفي أي زر بيه "إضافة كشف الوكلاء"
+    var btns=document.querySelectorAll('button');
+    for(var k=0;k<btns.length;k++){
+      var b=btns[k];
+      if(b.textContent && b.textContent.indexOf('إضافة')>=0 && b.textContent.indexOf('كشف الوكلاء')>=0){
+        var c2=b.closest('div');
+        if(c2) c2.style.display='none';
       }
     }
   }
@@ -3633,11 +3618,13 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
       }
     }
   }
-  function run(){ cleanBadAgentsOps(); hideAgentsAdd(); moveAgentsToEnd(); }
-  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,1000); setTimeout(run,2500); });
-  if(document.body) setTimeout(run,1000);
+  function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); setTimeout(run,4000); });
+  if(document.body) setTimeout(run,800);
   var obs=new MutationObserver(function(){ hideAgentsAdd(); });
   if(document.body) obs.observe(document.body, {childList:true, subtree:true});
+  // حاول كل ثانية لمدة 10 ثواني لأن التطبيق يرسم متأخر
+  var n=0; var iv=setInterval(function(){ run(); n++; if(n>10) clearInterval(iv); }, 1000);
 })();
 </script>
 </body>
