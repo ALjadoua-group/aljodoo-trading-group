@@ -1053,35 +1053,7 @@ function SU(){let[e,o]=M.useState(!0),[n,A]=M.useState("المدير"),[t,i]=M.u
     function gen(){var md=modeEl.value,v=md==='day'?dayEl.value:md==='month'?monEl.value:yrEl.value;if(!v)return;var r=buildReport(md,v);resEl.innerHTML=renderTable(r);}
     modal.querySelector('#repGen').addEventListener('click',gen);
     modal.querySelector('#repClose').addEventListener('click',function(){modal.style.display='none';modal.classList.remove('open');});
-    modal.querySelector('#repPrint').addEventListener('click',function(){var w=window.open('','_blank');w.document.write('<html dir="rtl"><head><meta charset="UTF-8"><title>تقرير</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:right}th{background:#f1f5f9}</style></head><body><h1>مجموعة الجدوع</h1>'+resEl.innerHTML+'
-<script id="jd-agents-layout-adjust">
-(function(){
-  function adjust(){
-    var root=document.getElementById("root");
-    if(!root)return;
-    /* نقل بطاقة كشف الوكلاء إلى آخر بطاقات الصفحة الرئيسية دون تغيير بياناتها أو وظائفها */
-    root.querySelectorAll(".grid.grid-cols-2.lg\\:grid-cols-5").forEach(function(grid){
-      var cards=Array.from(grid.querySelectorAll(":scope > button"));
-      var agent=cards.find(function(card){return (card.innerText||"").trim().includes("كشف الوكلاء");});
-      if(agent && agent!==grid.lastElementChild)grid.appendChild(agent);
-    });
-    /* إخفاء لوحة إضافة كشف الوكلاء (المبلغ + البيان) فقط، مع إبقاء سجل الكشف ووظائفه */
-    root.querySelectorAll("div").forEach(function(el){
-      if(el.dataset.jdAgentAddHidden)return;
-      if(el.children.length===0 && (el.textContent||"").trim().includes("إضافة كشف الوكلاء") &&
-         (el.textContent||"").includes("المبلغ + البيان")){
-        var panel=el.closest(".rounded-\\[16px\\]");
-        if(panel){panel.style.display="none";panel.dataset.jdAgentAddHidden="1";}
-      }
-    });
-  }
-  var run=function(){try{adjust()}catch(e){}};
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
-  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
-
-</body></html>');w.document.close();setTimeout(function(){w.print();},300);});
+    modal.querySelector('#repPrint').addEventListener('click',function(){var w=window.open('','_blank');w.document.write('<html dir="rtl"><head><meta charset="UTF-8"><title>تقرير</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:right}th{background:#f1f5f9}</style></head><body><h1>مجموعة الجدوع</h1>'+resEl.innerHTML+'</body></html>');w.document.close();setTimeout(function(){w.print();},300);});
     window._repGen=gen;
   }
   function openReport(){
@@ -1453,35 +1425,7 @@ if('serviceWorker' in navigator){
   function doPrint(){
     var tbl=host.querySelector(".jr-wrap table"); if(!tbl) return; tbl=tbl.cloneNode(true); Array.prototype.forEach.call(tbl.querySelectorAll(".jr-lk"),function(z){z.remove()});
     var d=compute();
-    var html='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>تقرير</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:18px;color:#000}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:0 0 12px;font-weight:600}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px 8px;text-align:right}th{background:#e5e7eb}tfoot td{font-weight:800;background:#f5f5f5}.jr-neg{color:#b91c1c}</style></head><body><h1>مجموعة الجدوع — تقرير '+esc(d.cat.l)+(d.cols.length>1?' — '+esc(d.subLabel):'')+'</h1><h2>'+esc(periodLabel(d.range))+'</h2>'+tbl.outerHTML+'
-<script id="jd-agents-layout-adjust">
-(function(){
-  function adjust(){
-    var root=document.getElementById("root");
-    if(!root)return;
-    /* نقل بطاقة كشف الوكلاء إلى آخر بطاقات الصفحة الرئيسية دون تغيير بياناتها أو وظائفها */
-    root.querySelectorAll(".grid.grid-cols-2.lg\\:grid-cols-5").forEach(function(grid){
-      var cards=Array.from(grid.querySelectorAll(":scope > button"));
-      var agent=cards.find(function(card){return (card.innerText||"").trim().includes("كشف الوكلاء");});
-      if(agent && agent!==grid.lastElementChild)grid.appendChild(agent);
-    });
-    /* إخفاء لوحة إضافة كشف الوكلاء (المبلغ + البيان) فقط، مع إبقاء سجل الكشف ووظائفه */
-    root.querySelectorAll("div").forEach(function(el){
-      if(el.dataset.jdAgentAddHidden)return;
-      if(el.children.length===0 && (el.textContent||"").trim().includes("إضافة كشف الوكلاء") &&
-         (el.textContent||"").includes("المبلغ + البيان")){
-        var panel=el.closest(".rounded-\\[16px\\]");
-        if(panel){panel.style.display="none";panel.dataset.jdAgentAddHidden="1";}
-      }
-    });
-  }
-  var run=function(){try{adjust()}catch(e){}};
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
-  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
-
-</body></html>';
+    var html='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>تقرير</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:18px;color:#000}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:0 0 12px;font-weight:600}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px 8px;text-align:right}th{background:#e5e7eb}tfoot td{font-weight:800;background:#f5f5f5}.jr-neg{color:#b91c1c}</style></head><body><h1>مجموعة الجدوع — تقرير '+esc(d.cat.l)+(d.cols.length>1?' — '+esc(d.subLabel):'')+'</h1><h2>'+esc(periodLabel(d.range))+'</h2>'+tbl.outerHTML+'</body></html>';
     var f=document.createElement("iframe"); f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(f);
     var w=f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
@@ -3618,32 +3562,54 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 })();
 </script>
 
-<script id="jd-agents-layout-adjust">
+<script>
 (function(){
-  function adjust(){
-    var root=document.getElementById("root");
-    if(!root)return;
-    /* نقل بطاقة كشف الوكلاء إلى آخر بطاقات الصفحة الرئيسية دون تغيير بياناتها أو وظائفها */
-    root.querySelectorAll(".grid.grid-cols-2.lg\\:grid-cols-5").forEach(function(grid){
-      var cards=Array.from(grid.querySelectorAll(":scope > button"));
-      var agent=cards.find(function(card){return (card.innerText||"").trim().includes("كشف الوكلاء");});
-      if(agent && agent!==grid.lastElementChild)grid.appendChild(agent);
-    });
-    /* إخفاء لوحة إضافة كشف الوكلاء (المبلغ + البيان) فقط، مع إبقاء سجل الكشف ووظائفه */
-    root.querySelectorAll("div").forEach(function(el){
-      if(el.dataset.jdAgentAddHidden)return;
-      if(el.children.length===0 && (el.textContent||"").trim().includes("إضافة كشف الوكلاء") &&
-         (el.textContent||"").includes("المبلغ + البيان")){
-        var panel=el.closest(".rounded-\\[16px\\]");
-        if(panel){panel.style.display="none";panel.dataset.jdAgentAddHidden="1";}
+  function hideAgentsAdd(){
+    var all = document.querySelectorAll('div');
+    for(var i=0;i<all.length;i++){
+      var el=all[i];
+      if(el.textContent && el.textContent.indexOf('إضافة كشف الوكلاء')>=0 && el.textContent.length<150){
+        var card = el.parentElement;
+        // اصعد 3 مستويات للبطاقة الكاملة
+        for(var j=0;j<3 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0) break; card=card.parentElement; }
+        if(card && card.style.display!=='none'){
+          card.style.display='none';
+          if(!document.getElementById('jd-agents-noadd')){
+            var note=document.createElement('div');
+            note.id='jd-agents-noadd';
+            note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin-bottom:12px';
+            note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.';
+            card.parentElement.insertBefore(note, card);
+          }
+        }
       }
-    });
+    }
   }
-  var run=function(){try{adjust()}catch(e){}};
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
-  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+  function moveAgentsToEnd(){
+    // نبحث عن بطاقة الرئيسية اللي عنوانها كشف الوكلاء وننقلها للأخير مرة واحدة فقط
+    if(window.__jdAgentsMoved) return;
+    var titles = document.querySelectorAll('div, span, h3, h4, button, a');
+    for(var i=0;i<titles.length;i++){
+      var t=titles[i];
+      if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){
+        // البطاقة الرئيسية عادة تكون جدة على بعد 2-4 مستويات
+        var card=t;
+        for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; }
+        var parent=card.parentElement;
+        if(parent && parent.lastElementChild!==card){
+          parent.appendChild(card);
+          window.__jdAgentsMoved=true;
+          return;
+        }
+      }
+    }
+  }
+  function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); });
+  if(document.body){ setTimeout(run,800); }
+  var obs=new MutationObserver(function(){ hideAgentsAdd(); });
+  if(document.body) obs.observe(document.body, {childList:true, subtree:true});
 })();
 </script>
-
 </body>
 </html>
