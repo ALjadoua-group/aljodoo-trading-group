@@ -849,7 +849,24 @@ E("div",{style:Object.assign({},X.card,{padding:0,overflowX:"auto"})},E("table",
 E("div",{style:X.card},E("div",{style:{fontWeight:700,fontSize:12,marginBottom:6}},"استثناء: تبديل ترتيب شخصين"),E("div",{style:{display:"flex",gap:6}},s2("a"),s2("b"),E("button",{onClick:doSw,style:B("#d97706")},"تبديل"))))}
 function jdAgentsFmt2(n){return("0"+n).slice(-2)}
 function jdAgentsIso(d){return d.getFullYear()+"-"+jdAgentsFmt2(d.getMonth()+1)+"-"+jdAgentsFmt2(d.getDate())}
-function jdAgentsParseDate(v){if(v instanceof Date)return jdAgentsIso(v);if(typeof v==="number"){var d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate())}var m=String(v||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+"-"+jdAgentsFmt2(m[2])+"-"+jdAgentsFmt2(m[1]):""}
+function jdAgentsParseDate(v){
+  try{
+    if(!v) return "";
+    if(v instanceof Date){ if(isNaN(v.getTime())) return ""; return jdAgentsIso(v); }
+    if(typeof v==="number"){ var d=new Date(Math.round((v-25569)*864e5)); if(isNaN(d.getTime())) return ""; return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate()); }
+    var s=String(v).trim();
+    if(!s) return "";
+    // صيغة YYYY-MM-DD أو YYYY/MM/DD
+    var m1=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if(m1) return m1[1]+"-"+jdAgentsFmt2(m1[2])+"-"+jdAgentsFmt2(m1[3]);
+    // صيغة DD/MM/YYYY أو DD-MM-YYYY
+    var m2=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+    if(m2) return m2[3]+"-"+jdAgentsFmt2(m2[2])+"-"+jdAgentsFmt2(m2[1]);
+    // جرّب Date.parse كحل أخير
+    var d2=new Date(s); if(!isNaN(d2.getTime())) return jdAgentsIso(d2);
+    return "";
+  }catch(e){ return ""; }
+}
 function jdAgentsDd(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function jdAgentsAdd(s,n){return new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10)}
 function jdAgentsFd(s){return s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):""}
@@ -913,13 +930,32 @@ function jdAgentsInit(root){
         var wb=XLSX.read(rd.result,{type:"array",cellDates:true});
         var aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true});
         var sc=elSec.value||JD_AGENTS_SECTIONS[0],hi=-1,h={},rows=[],i;
-        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});if(t.indexOf("اسم الحساب")>=0&&t.indexOf("رقم الحساب")>=0)hi=i}
+        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});var hasName = t.indexOf("اسم الحساب")>=0 || t.indexOf("اسم الوكيل")>=0 || t.indexOf("اسم الزبون")>=0 || t.indexOf("الاسم")>=0 || t.indexOf("اسم العميل")>=0;
+        var hasAcc = t.indexOf("رقم الحساب")>=0 || t.indexOf("رقم الوكيل")>=0 || t.indexOf("رقم")>=0 || t.indexOf("كود")>=0 || t.indexOf("الحساب")>=0;
+        if(hasName&&hasAcc)hi=i}
         if(hi<0){msg("لم أجد صف العناوين (اسم الحساب ورقم الحساب). تأكد أنه تقرير الوكلاء من Mera.");return}
         aoa[hi].forEach(function(v,j){if(String(v).trim()!=="")h[String(v).trim()]=j});
         for(i=hi+1;i<aoa.length;i++){if(aoa[i].some(function(x){return String(x).trim()==="المجموع"}))break;var o={},c;for(c in h)o[c]=aoa[i][h[c]]==null?"":aoa[i][h[c]];rows.push(o)}
         var n=0,u2=0;
-        rows.forEach(function(r){var ac=String(r["رقم الحساب"]).trim();if(!ac)return;var k=sc+"|"+ac,a=S.agents[k];if(!a){a=S.agents[k]={sec:sc,acc:ac,lp:"",cl:0,lc:"",pr:"",nt:""};n++}else u2++;
-          a.name=String(r["اسم الحساب"]).trim();a.ph=jdAgentsFixPhone(r["الهاتف"]);a.usd=jdAgentsNm(r["الرصيد دولار علية"]);a.iqd=jdAgentsNm(r["الرصيد دينار علية"]);a.ty=String(r["نوعها"]).trim();a.dt=jdAgentsParseDate(r["تاريخ اخر حركة"]);
+        rows.forEach(function(r){
+        // ابحث عن عمود رقم الحساب بأي اسم موجود
+        var acKey = r["رقم الحساب"]!==undefined ? "رقم الحساب" : r["رقم الوكيل"]!==undefined ? "رقم الوكيل" : r["رقم"]!==undefined ? "رقم" : r["كود"]!==undefined ? "كود" : r["الحساب"]!==undefined ? "الحساب" : null;
+        var nameKey = r["اسم الحساب"]!==undefined ? "اسم الحساب" : r["اسم الوكيل"]!==undefined ? "اسم الوكيل" : r["اسم الزبون"]!==undefined ? "اسم الزبون" : r["الاسم"]!==undefined ? "الاسم" : r["اسم العميل"]!==undefined ? "اسم العميل" : null;
+        var ac = acKey ? String(r[acKey]).trim() : "";if(!ac)return;var k=sc+"|"+ac,a=S.agents[k];if(!a){a=S.agents[k]={sec:sc,acc:ac,lp:"",cl:0,lc:"",pr:"",nt:""};n++}else u2++;
+          try{
+          a.name= nameKey ? String(r[nameKey]).trim() : (a.name||"");
+          // الهاتف بأي اسم
+          var phVal = r["الهاتف"]!==undefined ? r["الهاتف"] : r["هاتف"]!==undefined ? r["هاتف"] : r["رقم الهاتف"]!==undefined ? r["رقم الهاتف"] : r["موبايل"]!==undefined ? r["موبايل"] : "";
+          a.ph=jdAgentsFixPhone(phVal);
+          // الرصيد بأي اسم
+          var usdVal = r["الرصيد دولار علية"]!==undefined ? r["الرصيد دولار علية"] : r["الرصيد دولار"]!==undefined ? r["الرصيد دولار"] : r["رصيد دولار"]!==undefined ? r["رصيد دولار"] : r["دولار"]!==undefined ? r["دولار"] : 0;
+          var iqdVal = r["الرصيد دينار علية"]!==undefined ? r["الرصيد دينار علية"] : r["الرصيد دينار"]!==undefined ? r["الرصيد دينار"] : r["رصيد دينار"]!==undefined ? r["رصيد دينار"] : r["دينار"]!==undefined ? r["دينار"] : 0;
+          a.usd=jdAgentsNm(usdVal); a.iqd=jdAgentsNm(iqdVal);
+          var tyVal = r["نوعها"]!==undefined ? r["نوعها"] : r["نوع الحركة"]!==undefined ? r["نوع الحركة"] : r["النوع"]!==undefined ? r["النوع"] : r["اخر حركة"]!==undefined ? r["اخر حركة"] : "";
+          a.ty=String(tyVal).trim();
+          var dtVal = r["تاريخ اخر حركة"]!==undefined ? r["تاريخ اخر حركة"] : r["تاريخ آخر حركة"]!==undefined ? r["تاريخ آخر حركة"] : r["تاريخ الحركة"]!==undefined ? r["تاريخ الحركة"] : r["التاريخ"]!==undefined ? r["التاريخ"] : "";
+          a.dt=jdAgentsParseDate(dtVal);
+          }catch(e2){ /* تجاوز الصف الخربان ولا تكسر الاستيراد كله */ }
           if(a.ty==="قبض"&&a.dt&&a.dt>a.lp){a.lp=a.dt;a.pr="";a.ml=false}});
         save();msg("تم الاستيراد إلى «"+sc+"»: "+n+" جديد، "+u2+" محدَّث");fsec=sc;render()
       }catch(e){msg("تعذّرت قراءة الملف. تأكد أنه تقرير Mera بصيغة Excel وبالأعمدة نفسها.")}
@@ -3565,66 +3601,41 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 <script>
 (function(){
   function hideAgentsAdd(){
-    // الفورم عنوانه: "إضافة عملية جديدة • كشف الوكلاء"
-    // ندور على أي عنصر يحتوي على "إضافة" و "كشف الوكلاء" سوة
-    var all = document.querySelectorAll('div, h3, h4, span');
+    var all=document.querySelectorAll('div, h3, h4, span');
     for(var i=0;i<all.length;i++){
-      var el=all[i];
-      var t=el.textContent||'';
+      var el=all[i]; var t=el.textContent||'';
       if(t.indexOf('إضافة')>=0 && t.indexOf('كشف الوكلاء')>=0 && t.length<200){
-        // اصعد للبطاقة الكاملة اللي بيها المبلغ والبيان
         var card=el;
         for(var j=0;j<6 && card;j++){
-          if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0 && card.textContent.indexOf('إضافة')>=0){
-            // تأكد انها بطاقة الفورم، مو الصفحة كلها
+          if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0){
             if(card.className && (card.className.indexOf('rounded')>=0 || card.className.indexOf('border')>=0)){
               if(card.style.display!=='none'){
                 card.style.display='none';
                 if(!document.getElementById('jd-agents-noadd')){
-                  var note=document.createElement('div');
-                  note.id='jd-agents-noadd';
+                  var note=document.createElement('div'); note.id='jd-agents-noadd';
                   note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin:12px';
                   note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.';
                   card.parentElement.insertBefore(note, card);
                 }
-              }
-              break;
+              } break;
             }
           }
           card=card.parentElement;
         }
       }
     }
-    // طريقة ثانية: CSS - اخفي أي زر بيه "إضافة كشف الوكلاء"
-    var btns=document.querySelectorAll('button');
-    for(var k=0;k<btns.length;k++){
-      var b=btns[k];
-      if(b.textContent && b.textContent.indexOf('إضافة')>=0 && b.textContent.indexOf('كشف الوكلاء')>=0){
-        var c2=b.closest('div');
-        if(c2) c2.style.display='none';
-      }
-    }
   }
   function moveAgentsToEnd(){
     if(window.__jdAgentsMoved) return;
     var titles=document.querySelectorAll('div, span, h3, h4, button, a');
-    for(var i=0;i<titles.length;i++){
-      var t=titles[i];
-      if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){
-        var card=t;
-        for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; }
-        var parent=card.parentElement;
-        if(parent && parent.lastElementChild!==card){ parent.appendChild(card); window.__jdAgentsMoved=true; return; }
-      }
-    }
+    for(var i=0;i<titles.length;i++){ var t=titles[i]; if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){ var card=t; for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; } var parent=card.parentElement; if(parent && parent.lastElementChild!==card){ parent.appendChild(card); window.__jdAgentsMoved=true; return; } } }
   }
   function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
-  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); setTimeout(run,4000); });
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); });
   if(document.body) setTimeout(run,800);
   var obs=new MutationObserver(function(){ hideAgentsAdd(); });
   if(document.body) obs.observe(document.body, {childList:true, subtree:true});
-  // حاول كل ثانية لمدة 10 ثواني لأن التطبيق يرسم متأخر
-  var n=0; var iv=setInterval(function(){ run(); n++; if(n>10) clearInterval(iv); }, 1000);
+  var n=0; var iv=setInterval(function(){ run(); n++; if(n>10) clearInterval(iv); },1000);
 })();
 </script>
 </body>
