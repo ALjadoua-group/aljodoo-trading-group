@@ -3564,13 +3564,48 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 
 <script>
 (function(){
+  // 1) تنظيف العملية الغلط اللي سببت الصفحة البيضاء - مرة واحدة فقط
+  function cleanBadAgentsOps(){
+    if(localStorage.getItem('jd_agents_cleaned_v1')==='1') return;
+    try{
+      var raw=localStorage.getItem('taswiya_data');
+      if(!raw) return;
+      var d=JSON.parse(raw);
+      if(!d || !d.agents) { localStorage.setItem('jd_agents_cleaned_v1','1'); return; }
+      var ids=[];
+      // taswiya_data.agents ممكن يكون {list:[...]} أو [...]
+      function collect(arr){
+        if(!Array.isArray(arr)) return 0;
+        var n=arr.length;
+        arr.forEach(function(it){ if(it && it.id) ids.push(String(it.id)); });
+        return n;
+      }
+      var count=0;
+      if(Array.isArray(d.agents)) count=collect(d.agents);
+      else if(typeof d.agents==='object'){
+        Object.keys(d.agents).forEach(function(sub){
+          count+=collect(d.agents[sub]);
+        });
+      }
+      if(count===0){ localStorage.setItem('jd_agents_cleaned_v1','1'); return; }
+      // احذف من Firebase حتى لا يرجع بالمزامنة
+      ids.forEach(function(id){
+        try{ if(window.__fbDeleteTx) window.__fbDeleteTx(id); }catch(e){}
+      });
+      // احذف محلياً
+      delete d.agents;
+      localStorage.setItem('taswiya_data', JSON.stringify(d));
+      localStorage.setItem('jd_agents_cleaned_v1','1');
+      // أعد التحميل مرة واحدة حتى تختفي البيضاء
+      setTimeout(function(){ location.reload(); }, 800);
+    }catch(e){}
+  }
   function hideAgentsAdd(){
-    var all = document.querySelectorAll('div');
+    var all=document.querySelectorAll('div');
     for(var i=0;i<all.length;i++){
       var el=all[i];
       if(el.textContent && el.textContent.indexOf('إضافة كشف الوكلاء')>=0 && el.textContent.length<150){
-        var card = el.parentElement;
-        // اصعد 3 مستويات للبطاقة الكاملة
+        var card=el.parentElement;
         for(var j=0;j<3 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0) break; card=card.parentElement; }
         if(card && card.style.display!=='none'){
           card.style.display='none';
@@ -3586,27 +3621,21 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
     }
   }
   function moveAgentsToEnd(){
-    // نبحث عن بطاقة الرئيسية اللي عنوانها كشف الوكلاء وننقلها للأخير مرة واحدة فقط
     if(window.__jdAgentsMoved) return;
-    var titles = document.querySelectorAll('div, span, h3, h4, button, a');
+    var titles=document.querySelectorAll('div, span, h3, h4, button, a');
     for(var i=0;i<titles.length;i++){
       var t=titles[i];
       if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){
-        // البطاقة الرئيسية عادة تكون جدة على بعد 2-4 مستويات
         var card=t;
         for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; }
         var parent=card.parentElement;
-        if(parent && parent.lastElementChild!==card){
-          parent.appendChild(card);
-          window.__jdAgentsMoved=true;
-          return;
-        }
+        if(parent && parent.lastElementChild!==card){ parent.appendChild(card); window.__jdAgentsMoved=true; return; }
       }
     }
   }
-  function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
-  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); });
-  if(document.body){ setTimeout(run,800); }
+  function run(){ cleanBadAgentsOps(); hideAgentsAdd(); moveAgentsToEnd(); }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,1000); setTimeout(run,2500); });
+  if(document.body) setTimeout(run,1000);
   var obs=new MutationObserver(function(){ hideAgentsAdd(); });
   if(document.body) obs.observe(document.body, {childList:true, subtree:true});
 })();
