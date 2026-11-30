@@ -849,17 +849,7 @@ E("div",{style:Object.assign({},X.card,{padding:0,overflowX:"auto"})},E("table",
 E("div",{style:X.card},E("div",{style:{fontWeight:700,fontSize:12,marginBottom:6}},"استثناء: تبديل ترتيب شخصين"),E("div",{style:{display:"flex",gap:6}},s2("a"),s2("b"),E("button",{onClick:doSw,style:B("#d97706")},"تبديل"))))}
 function jdAgentsFmt2(n){return("0"+n).slice(-2)}
 function jdAgentsIso(d){return d.getFullYear()+"-"+jdAgentsFmt2(d.getMonth()+1)+"-"+jdAgentsFmt2(d.getDate())}
-function jdAgentsParseDate(v){
-  try{
-    if(!v) return "";
-    if(v instanceof Date){ if(isNaN(v.getTime())) return ""; return jdAgentsIso(v); }
-    if(typeof v==="number"){ var d=new Date(Math.round((v-25569)*864e5)); if(isNaN(d.getTime())) return ""; return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate()); }
-    var s=String(v).trim(); if(!s) return "";
-    var m1=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); if(m1) return m1[1]+"-"+jdAgentsFmt2(m1[2])+"-"+jdAgentsFmt2(m1[3]);
-    var m2=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if(m2) return m2[3]+"-"+jdAgentsFmt2(m2[2])+"-"+jdAgentsFmt2(m2[1]);
-    var d2=new Date(s); if(!isNaN(d2.getTime())) return jdAgentsIso(d2); return "";
-  }catch(e){ return ""; }
-}
+function jdAgentsParseDate(v){ try{ if(!v) return ""; if(v instanceof Date){ if(isNaN(v.getTime())) return ""; return jdAgentsIso(v); } if(typeof v==="number"){ var d=new Date(Math.round((v-25569)*864e5)); if(isNaN(d.getTime())) return ""; return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate()); } var s=String(v).trim(); if(!s) return ""; var m1=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); if(m1) return m1[1]+"-"+jdAgentsFmt2(m1[2])+"-"+jdAgentsFmt2(m1[3]); var m2=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if(m2) return m2[3]+"-"+jdAgentsFmt2(m2[2])+"-"+jdAgentsFmt2(m2[1]); var d2=new Date(s); if(!isNaN(d2.getTime())) return jdAgentsIso(d2); return ""; }catch(e){ return ""; } }
 function jdAgentsDd(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function jdAgentsAdd(s,n){return new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10)}
 function jdAgentsFd(s){return s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):""}
@@ -891,7 +881,7 @@ function jdAgentsInit(root){
   function row(o){var a=o.a,s=o.s,k=jdAgentsEsc(o.k),bal=[];if(a.usd)bal.push(jdAgentsFm(a.usd)+" $");if(a.iqd)bal.push(jdAgentsFm(a.iqd)+" د.ع");var ph=String(a.ph||"").replace(/[^\d+]/g,"");
     var h='<div class="jda-row"><div class="jda-top" data-a="tog" data-k="'+k+'"><b>'+jdAgentsEsc(a.name)+'</b><span class="jda-b '+s.k+'">'+s.t+'</span></div>'
     +'<div class="jda-m"><span>'+jdAgentsEsc(a.sec)+'</span><span>#'+jdAgentsEsc(a.acc)+'</span>'+(bal.length?'<span>الرصيد: '+bal.join(' + ')+'</span>':'')+'</div>'
-    +'<div class="jda-m"><span>'+(a.lp?'آخر قبض'+(a.ml?' (يدوي)':'')+': '+jdAgentsFd(a.lp)+'، الاستحقاق: '+jdAgentsFd(jdAgentsAdd(a.lp,S.cycle)):'لا قبض مسجّل')+'</span><span>آخر حركة: '+jdAgentsEsc(a.ty)+' '+jdAgentsFd(a.dt)+'</span></div>'
+    +'<div class="jda-m"><span>'+(a.lp?'آخر قبض'+(a.ml?' (يدوي)':'')+': '+jdAgentsFd(a.lp)+' • قيمة القبض: '+jdAgentsFm(a.lqIqd||a.lq||0)+' د.ع'+(a.lqDoll?(' + '+jdAgentsFm(a.lqDoll)+' $'):'')+'، الاستحقاق: '+jdAgentsFd(jdAgentsAdd(a.lp,S.cycle)):'لا قبض مسجّل')+'</span><span>آخر حركة: '+jdAgentsEsc(a.ty)+' '+jdAgentsFd(a.dt)+' • مبلغها: '+jdAgentsFm(a.lmIqd||0)+' د.ع'+(a.lmDoll?(' + '+jdAgentsFm(a.lmDoll)+' $'):'')+'</span></div>'
     +'<div class="jda-m"><span>الاتصالات: '+(a.cl||0)+(a.lc?' (آخرها '+jdAgentsFd(a.lc)+')':'')+'</span><span>الوعد: '+(a.pr?jdAgentsFd(a.pr):'لم يُحدَّد')+'</span></div>'
     +'<div class="jda-act">'+(ph?'<a href="tel:'+jdAgentsEsc(ph)+'" data-a="num" data-k="'+k+'">'+jdAgentsEsc(a.ph)+'</a>':'<span class="jda-m">لا يوجد رقم هاتف</span>')
     +'<button data-a="call" data-k="'+k+'">سجّل اتصالاً</button><button data-a="tog" data-k="'+k+'">'+(openK===o.k?'إغلاق':'الموعد والملاحظات')+'</button>'
@@ -923,15 +913,18 @@ function jdAgentsInit(root){
         var wb=XLSX.read(rd.result,{type:"array",cellDates:true});
         var aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true});
         var sc=elSec.value||JD_AGENTS_SECTIONS[0],hi=-1,h={},rows=[],i;
-        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});var hasName = t.indexOf("اسم الحساب")>=0 || t.indexOf("اسم الوكيل")>=0 || t.indexOf("اسم الزبون")>=0 || t.indexOf("الاسم")>=0 || t.indexOf("اسم العميل")>=0;
-        var hasAcc = t.indexOf("رقم الحساب")>=0 || t.indexOf("رقم الوكيل")>=0 || t.indexOf("رقم")>=0 || t.indexOf("كود")>=0 || t.indexOf("الحساب")>=0;
-        if(hasName&&hasAcc)hi=i}
+        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});if(t.indexOf("اسم الحساب")>=0&&t.indexOf("رقم الحساب")>=0)hi=i}
         if(hi<0){msg("لم أجد صف العناوين (اسم الحساب ورقم الحساب). تأكد أنه تقرير الوكلاء من Mera.");return}
         aoa[hi].forEach(function(v,j){if(String(v).trim()!=="")h[String(v).trim()]=j});
         for(i=hi+1;i<aoa.length;i++){if(aoa[i].some(function(x){return String(x).trim()==="المجموع"}))break;var o={},c;for(c in h)o[c]=aoa[i][h[c]]==null?"":aoa[i][h[c]];rows.push(o)}
         var n=0,u2=0;
         rows.forEach(function(r){var ac=String(r["رقم الحساب"]).trim();if(!ac)return;var k=sc+"|"+ac,a=S.agents[k];if(!a){a=S.agents[k]={sec:sc,acc:ac,lp:"",cl:0,lc:"",pr:"",nt:""};n++}else u2++;
-          a.name=String(r["اسم الحساب"]).trim();a.ph=jdAgentsFixPhone(r["الهاتف"]);a.usd=jdAgentsNm(r["الرصيد دولار علية"]);a.iqd=jdAgentsNm(r["الرصيد دينار علية"]);a.ty=String(r["نوعها"]).trim();a.dt=jdAgentsParseDate(r["تاريخ اخر حركة"]);
+          a.name=String(r["اسم الحساب"]).trim();a.ph=jdAgentsFixPhone(r["الهاتف"]);a.usd=jdAgentsNm(r["الرصيد دولار علية"]);a.iqd=jdAgentsNm(r["الرصيد دينار علية"]);a.ty=String(r["نوعها"]!==undefined?r["نوعها"]:r["نوع الحركة"]!==undefined?r["نوع الحركة"]:"").trim();a.dt=jdAgentsParseDate(r["تاريخ اخر حركة"]!==undefined?r["تاريخ اخر حركة"]:r["تاريخ آخر حركة"]!==undefined?r["تاريخ آخر حركة"]:"");
+          // مبلغ آخر حركة ومبلغ آخر قبض - إذا موجودة بالأكسل
+          a.lmIqd=jdAgentsNm(r["مبلغ آخر حركة"]!==undefined?r["مبلغ آخر حركة"]:r["مبلغ الحركة"]!==undefined?r["مبلغ الحركة"]:r["المبلغ"]!==undefined?r["المبلغ"]:0);
+          a.lmDoll=jdAgentsNm(r["مبلغ آخر حركة دولار"]!==undefined?r["مبلغ آخر حركة دولار"]:0);
+          // إذا كانت آخر حركة هي قبض، مبلغها هو مبلغ القبض
+          if(a.ty==="قبض"){ a.lqIqd=a.lmIqd; a.lqDoll=a.lmDoll; }
           if(a.ty==="قبض"&&a.dt&&a.dt>a.lp){a.lp=a.dt;a.pr="";a.ml=false}});
         save();msg("تم الاستيراد إلى «"+sc+"»: "+n+" جديد، "+u2+" محدَّث");fsec=sc;render()
       }catch(e){msg("تعذّرت قراءة الملف. تأكد أنه تقرير Mera بصيغة Excel وبالأعمدة نفسها.")}
@@ -3576,18 +3569,78 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 
 <script>
 (function(){
+  // --- تقليل القراءات: بطاقة الوكلاء تقرأ مرة واحدة عند الضغط على تحديث، مو مستمرة ---
+  function addSyncButton(){
+    var wrap=document.querySelector('.jda-wrap');
+    if(!wrap || document.getElementById('jd-agents-syncbtn')) return;
+    var bar=wrap.querySelector('.jda-bar');
+    if(!bar) return;
+    var btn=document.createElement('button');
+    btn.id='jd-agents-syncbtn';
+    btn.textContent='تحديث من السيرفر (قراءة واحدة)';
+    btn.style.cssText='background:#0369a1;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:bold;cursor:pointer';
+    btn.onclick=function(){
+      btn.textContent='جاري التحديث...'; btn.disabled=true;
+      // قراءة واحدة فقط من Firebase - agents_kashf
+      if(window.__jdAgentsSyncOnce) window.__jdAgentsSyncOnce().then(function(n){
+        btn.textContent='تم التحديث: '+n+' وكيل'; setTimeout(function(){ btn.textContent='تحديث من السيرفر (قراءة واحدة)'; btn.disabled=false; },2000);
+      }).catch(function(e){ btn.textContent='تعذر التحديث'; btn.disabled=false; });
+      else { btn.textContent='المزامنة غير جاهزة - شغل sync.js'; btn.disabled=false; }
+    };
+    bar.appendChild(btn);
+    var hint=document.createElement('div');
+    hint.style.cssText='font-size:11px;color:#64748b;margin:6px 0';
+    hint.textContent='البطاقة لا تقرأ من Firebase طول الوقت. اضغط تحديث فقط عندما تريد آخر حركة وقبض.';
+    wrap.insertBefore(hint, wrap.querySelector('.jda-msg'));
+  }
   function hideAgentsAdd(){
     var all=document.querySelectorAll('div, h3, h4, span');
-    for(var i=0;i<all.length;i++){ var el=all[i]; var t=el.textContent||''; if(t.indexOf('إضافة')>=0 && t.indexOf('كشف الوكلاء')>=0 && t.length<200){ var card=el; for(var j=0;j<6 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0){ if(card.className && (card.className.indexOf('rounded')>=0 || card.className.indexOf('border')>=0)){ if(card.style.display!=='none'){ card.style.display='none'; if(!document.getElementById('jd-agents-noadd')){ var note=document.createElement('div'); note.id='jd-agents-noadd'; note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin:12px'; note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.'; card.parentElement.insertBefore(note, card); } } break; } } card=card.parentElement; } } }
+    for(var i=0;i<all.length;i++){ var el=all[i]; var t=el.textContent||''; if(t.indexOf('إضافة')>=0 && t.indexOf('كشف الوكلاء')>=0 && t.length<200){ var card=el; for(var j=0;j<6 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0){ if(card.className && (card.className.indexOf('rounded')>=0 || card.className.indexOf('border')>=0)){ if(card.style.display!=='none'){ card.style.display='none'; } break; } } card=card.parentElement; } } }
   }
   function moveAgentsToEnd(){ if(window.__jdAgentsMoved) return; var titles=document.querySelectorAll('div, span, h3, h4, button, a'); for(var i=0;i<titles.length;i++){ var t=titles[i]; if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){ var card=t; for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; } var parent=card.parentElement; if(parent && parent.lastElementChild!==card){ parent.appendChild(card); window.__jdAgentsMoved=true; return; } } } }
-  function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
+  function run(){ hideAgentsAdd(); moveAgentsToEnd(); addSyncButton(); }
   document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); });
   if(document.body) setTimeout(run,800);
-  var obs=new MutationObserver(function(){ hideAgentsAdd(); });
+  var obs=new MutationObserver(function(){ hideAgentsAdd(); addSyncButton(); });
   if(document.body) obs.observe(document.body, {childList:true, subtree:true});
   var n=0; var iv=setInterval(function(){ run(); n++; if(n>10) clearInterval(iv); },1000);
 })();
+</script>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+const cfg = { apiKey: "AIzaSyC3BQg3ZCdhkNRwchrVk1EUgWcIOTUvU7A", authDomain: "aljodoo-trading-group.firebaseapp.com", projectId: "aljodoo-trading-group", storageBucket: "aljodoo-trading-group.firebasestorage.app", messagingSenderId: "363183271165", appId: "1:363183271165:web:a50e70aec58ad45d396294" };
+let app2; try{ app2 = getApp('agentsSync'); }catch(e){ app2 = initializeApp(cfg, 'agentsSync'); }
+const db2 = getFirestore(app2);
+const auth2 = getAuth(app2);
+try{ await signInAnonymously(auth2); }catch(e){}
+window.__jdAgentsSyncOnce = async function(){
+  // قراءة واحدة فقط - بدون onSnapshot
+  const snap = await getDocs(collection(db2, 'agents_kashf'));
+  let K='jadou_agents_kashf_v1';
+  let S={cycle:30,agents:{}};
+  try{ let raw=localStorage.getItem(K); if(raw) S=JSON.parse(raw); }catch(e){}
+  if(!S.agents) S.agents={};
+  let n=0;
+  snap.forEach(function(d){
+    const x=d.data(); if(!x) return;
+    const acc=String(x.acc||d.id);
+    const sec=x.sec||'الإدارة';
+    const key=sec+'|'+acc;
+    let a=S.agents[key]; if(!a) a=S.agents[key]={sec:sec,acc:acc,lp:'',cl:0,lc:'',pr:'',nt:''};
+    // آخر حركة - أي نوع
+    if(x.lastDate){ a.dt=x.lastDate; a.ty=x.lastType||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=Number(x.lastAmtDoll||0); }
+    // آخر قبض - قبض فقط
+    if(x.lastQabdhDate){ a.lp=x.lastQabdhDate; a.lqIqd=Number(x.lastQabdhAmtIqd||0); a.lqDoll=Number(x.lastQabdhAmtDoll||0); a.ml=false; }
+    n++;
+  });
+  localStorage.setItem(K, JSON.stringify(S));
+  // إعادة تحميل حتى تظهر القيم الجديدة
+  setTimeout(function(){ location.reload(); }, 600);
+  return n;
+};
 </script>
 </body>
 </html>
