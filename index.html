@@ -105,30 +105,6 @@ html.jd-dark #root button.rounded-\[20px\].p-4 > div.mt-3 > div span{ color:#fff
 
 </head>
 <body>
-<div id="jd-errbox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999999;background:#fee2e2;border:3px solid #dc2626;padding:12px;font-size:14px;color:#991b1b;direction:rtl;max-height:50vh;overflow:auto"></div>
-<script>
-(function(){
-  var box=document.getElementById('jd-errbox');
-  function show(msg){
-    box.style.display='block';
-    box.innerHTML='<b>الخطأ اللي مسوي الصفحة بيضاء:</b><br>'+msg+'<br><br><button onclick="document.getElementById(\'jd-errbox\').style.display=\'none\'" style="padding:8px 16px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-weight:bold">إخفاء</button>';
-  }
-  window.addEventListener('error', function(e){
-    show((e.message||'خطأ غير معروف')+'<br>الملف: '+(e.filename||'')+'<br>السطر: '+e.lineno);
-  });
-  window.addEventListener('unhandledrejection', function(e){
-    show('خطأ وعد: '+(e.reason && e.reason.message ? e.reason.message : e.reason));
-  });
-  // إذا بقت الصفحة بيضاء أكثر من 5 ثواني، طلع رسالة
-  setTimeout(function(){
-    var root=document.getElementById('root');
-    if(!root || root.innerHTML.trim().length<50){
-      show('الصفحة لم تتحمل - البيانات قد تكون خربانة. جرب افتح fix2.html وامسح الوكلاء المستوردين.');
-    }
-  }, 5000);
-})();
-</script>
-
   <div id="root"></div>
 
   <style>
@@ -873,7 +849,17 @@ E("div",{style:Object.assign({},X.card,{padding:0,overflowX:"auto"})},E("table",
 E("div",{style:X.card},E("div",{style:{fontWeight:700,fontSize:12,marginBottom:6}},"استثناء: تبديل ترتيب شخصين"),E("div",{style:{display:"flex",gap:6}},s2("a"),s2("b"),E("button",{onClick:doSw,style:B("#d97706")},"تبديل"))))}
 function jdAgentsFmt2(n){return("0"+n).slice(-2)}
 function jdAgentsIso(d){return d.getFullYear()+"-"+jdAgentsFmt2(d.getMonth()+1)+"-"+jdAgentsFmt2(d.getDate())}
-function jdAgentsParseDate(v){if(v instanceof Date)return jdAgentsIso(v);if(typeof v==="number"){var d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate())}var m=String(v||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+"-"+jdAgentsFmt2(m[2])+"-"+jdAgentsFmt2(m[1]):""}
+function jdAgentsParseDate(v){
+  try{
+    if(!v) return "";
+    if(v instanceof Date){ if(isNaN(v.getTime())) return ""; return jdAgentsIso(v); }
+    if(typeof v==="number"){ var d=new Date(Math.round((v-25569)*864e5)); if(isNaN(d.getTime())) return ""; return d.getUTCFullYear()+"-"+jdAgentsFmt2(d.getUTCMonth()+1)+"-"+jdAgentsFmt2(d.getUTCDate()); }
+    var s=String(v).trim(); if(!s) return "";
+    var m1=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); if(m1) return m1[1]+"-"+jdAgentsFmt2(m1[2])+"-"+jdAgentsFmt2(m1[3]);
+    var m2=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if(m2) return m2[3]+"-"+jdAgentsFmt2(m2[2])+"-"+jdAgentsFmt2(m2[1]);
+    var d2=new Date(s); if(!isNaN(d2.getTime())) return jdAgentsIso(d2); return "";
+  }catch(e){ return ""; }
+}
 function jdAgentsDd(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function jdAgentsAdd(s,n){return new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10)}
 function jdAgentsFd(s){return s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):""}
@@ -886,7 +872,7 @@ var JD_AGENTS_HTML='<div class="jda-wrap"><div class="jda-bar"><select class="jd
 var JD_AGENTS_CSS='.jda-wrap{--jdaBg:#eef1ee;--jdaCard:#fbfcfb;--jdaInk:#2b3639;--jdaName:#121c1e;--jdaMut:#5d6b6e;--jdaLine:#d3dad6;--jdaAcc:#0369a1;--jdaAccBg:#e0f2fe;--jdaLate:#a5452f;--jdaLateBg:#f6e6e1;--jdaOk:#3d7a3a;--jdaOkBg:#e2eedd;--jdaWarn:#85601a;--jdaWarnBg:#f5ecd6;font-family:inherit;color:var(--jdaInk);direction:rtl}.jda-wrap.jda-dark{--jdaBg:#1a2123;--jdaCard:#232c2e;--jdaInk:#dde5e3;--jdaName:#f4f8f6;--jdaMut:#9fadae;--jdaLine:#34403f;--jdaAcc:#38bdf8;--jdaAccBg:#0c2d3a;--jdaLate:#eba08c;--jdaLateBg:#3b2823;--jdaOk:#9bd495;--jdaOkBg:#243a25;--jdaWarn:#e3bd6c;--jdaWarnBg:#3a321e}.jda-wrap{background:var(--jdaBg);border-radius:16px;padding:12px}.jda-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.jda-wrap select,.jda-wrap input[type=search],.jda-wrap input[type=number],.jda-wrap button,.jda-wrap textarea,.jda-wrap input[type=date]{font:inherit;color:var(--jdaInk);background:var(--jdaCard);border:1px solid var(--jdaLine);border-radius:8px;padding:7px 10px;min-height:38px}.jda-q{flex:1;min-width:140px}.jda-wrap button{cursor:pointer}.jda-wrap button.jda-primary{background:var(--jdaAcc);border-color:var(--jdaAcc);color:#fff}.jda-imp{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:8px;background:var(--jdaAcc);color:#fff;cursor:pointer}.jda-msg{font-size:13px;color:var(--jdaAcc);min-height:20px;margin:4px 0}.jda-tabs{display:flex;gap:6px;margin:10px 0}.jda-tabs button{flex:1;font-size:14px;padding:6px 4px}.jda-tabs button.jda-on{background:var(--jdaAccBg);border-color:var(--jdaAcc);color:var(--jdaAcc);font-weight:600}.jda-row{background:var(--jdaCard);border:1px solid var(--jdaLine);border-radius:10px;padding:12px;margin-bottom:8px}.jda-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}.jda-top b{font-weight:700;font-size:16px;color:var(--jdaName)}.jda-b{font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}.jda-b.paid{background:var(--jdaOkBg);color:var(--jdaOk)}.jda-b.late{background:var(--jdaLateBg);color:var(--jdaLate)}.jda-b.due{background:var(--jdaWarnBg);color:var(--jdaWarn)}.jda-b.none{background:var(--jdaBg);color:var(--jdaMut);border:1px solid var(--jdaLine)}.jda-m{font-size:13px;color:var(--jdaMut);margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}.jda-act{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.jda-act a{color:var(--jdaAcc);text-decoration:none;font-weight:700;font-size:17px;direction:ltr;unicode-bidi:embed;border:1px solid var(--jdaAcc);border-radius:8px;padding:5px 12px;display:inline-block}.jda-det{border-top:1px solid var(--jdaLine);margin-top:10px;padding-top:10px;display:grid;gap:8px}.jda-det label{font-size:13px;color:var(--jdaMut);display:block}.jda-det textarea{width:100%;box-sizing:border-box;min-height:60px}.jda-empty{text-align:center;color:var(--jdaMut);padding:28px 8px}.jda-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:13px;color:var(--jdaMut)}.jda-foot input{width:64px}';
 function jdAgentsInit(root){
   if(root.dataset.jdaInit)return;root.dataset.jdaInit="1";
-  if(!document.getElementById("jda-style")){var st=document.createElement("style");st.id="jda-style";st.textContent=JD_AGENTS_CSS;document.head.appendChild(st)}
+  if(!document.getElementById("jda-style")){var stEl=document.createElement("style");stEl.id="jda-style";stEl.textContent=JD_AGENTS_CSS;document.head.appendChild(stEl)}
   var K="jadou_agents_kashf_v1",S={cycle:30,agents:{}};
   try{var raw=localStorage.getItem(K);if(raw)S=JSON.parse(raw)}catch(e){}
   if(!S.cycle)S.cycle=30;if(!S.agents)S.agents={};
@@ -937,7 +923,9 @@ function jdAgentsInit(root){
         var wb=XLSX.read(rd.result,{type:"array",cellDates:true});
         var aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true});
         var sc=elSec.value||JD_AGENTS_SECTIONS[0],hi=-1,h={},rows=[],i;
-        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});if(t.indexOf("اسم الحساب")>=0&&t.indexOf("رقم الحساب")>=0)hi=i}
+        for(i=0;i<aoa.length&&hi<0;i++){var t=aoa[i].map(function(x){return String(x).trim()});var hasName = t.indexOf("اسم الحساب")>=0 || t.indexOf("اسم الوكيل")>=0 || t.indexOf("اسم الزبون")>=0 || t.indexOf("الاسم")>=0 || t.indexOf("اسم العميل")>=0;
+        var hasAcc = t.indexOf("رقم الحساب")>=0 || t.indexOf("رقم الوكيل")>=0 || t.indexOf("رقم")>=0 || t.indexOf("كود")>=0 || t.indexOf("الحساب")>=0;
+        if(hasName&&hasAcc)hi=i}
         if(hi<0){msg("لم أجد صف العناوين (اسم الحساب ورقم الحساب). تأكد أنه تقرير الوكلاء من Mera.");return}
         aoa[hi].forEach(function(v,j){if(String(v).trim()!=="")h[String(v).trim()]=j});
         for(i=hi+1;i<aoa.length;i++){if(aoa[i].some(function(x){return String(x).trim()==="المجموع"}))break;var o={},c;for(c in h)o[c]=aoa[i][h[c]]==null?"":aoa[i][h[c]];rows.push(o)}
@@ -3583,6 +3571,22 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
     setInterval(inject,4000);inject()}
   window.__jdAsst={open:open,route:route,summary:summary,agg:agg,digest:digest};
   document.body?mount():document.addEventListener("DOMContentLoaded",mount);
+})();
+</script>
+
+<script>
+(function(){
+  function hideAgentsAdd(){
+    var all=document.querySelectorAll('div, h3, h4, span');
+    for(var i=0;i<all.length;i++){ var el=all[i]; var t=el.textContent||''; if(t.indexOf('إضافة')>=0 && t.indexOf('كشف الوكلاء')>=0 && t.length<200){ var card=el; for(var j=0;j<6 && card;j++){ if(card.textContent.indexOf('المبلغ')>=0 && card.textContent.indexOf('البيان')>=0){ if(card.className && (card.className.indexOf('rounded')>=0 || card.className.indexOf('border')>=0)){ if(card.style.display!=='none'){ card.style.display='none'; if(!document.getElementById('jd-agents-noadd')){ var note=document.createElement('div'); note.id='jd-agents-noadd'; note.style.cssText='padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e40af;text-align:center;margin:12px'; note.textContent='إضافة الوكلاء تتم فقط عن طريق استيراد تقرير Excel من Mera، والتسديد يتم من زر تم التسديد داخل بطاقة الوكيل.'; card.parentElement.insertBefore(note, card); } } break; } } card=card.parentElement; } } }
+  }
+  function moveAgentsToEnd(){ if(window.__jdAgentsMoved) return; var titles=document.querySelectorAll('div, span, h3, h4, button, a'); for(var i=0;i<titles.length;i++){ var t=titles[i]; if(t.textContent && t.textContent.trim()==='كشف الوكلاء'){ var card=t; for(var k=0;k<4;k++){ if(card.parentElement) card=card.parentElement; else break; if(card.parentElement && card.parentElement.children.length>2) break; } var parent=card.parentElement; if(parent && parent.lastElementChild!==card){ parent.appendChild(card); window.__jdAgentsMoved=true; return; } } } }
+  function run(){ hideAgentsAdd(); moveAgentsToEnd(); }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(run,800); setTimeout(run,2000); });
+  if(document.body) setTimeout(run,800);
+  var obs=new MutationObserver(function(){ hideAgentsAdd(); });
+  if(document.body) obs.observe(document.body, {childList:true, subtree:true});
+  var n=0; var iv=setInterval(function(){ run(); n++; if(n>10) clearInterval(iv); },1000);
 })();
 </script>
 </body>
