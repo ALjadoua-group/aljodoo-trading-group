@@ -3635,7 +3635,7 @@ window.__jdAgentsSyncOnce = async function(){
         const sec=x.sec||'الإدارة';
         const key=sec+'|'+acc;
         let a=S.agents[key]; if(!a) a=S.agents[key]={sec:sec,acc:acc,lp:'',cl:0,lc:'',pr:'',nt:''};
-        if(x.lastDate){ a.dt=x.lastDate; a.ty=x.lastType||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=0; }
+        if(x.name) a.nm=x.name; if(x.phone) a.ph=x.phone; if(x.lastDate){ a.dt=x.lastDate; a.ty=x.lastType||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=0; }
         if(x.lastQabdhDate){ a.lp=x.lastQabdhDate; a.lqIqd=Number(x.lastQabdhAmtIqd||0); a.lqDoll=0; a.ml=false; }
       });
       localStorage.setItem(K, JSON.stringify(S));
