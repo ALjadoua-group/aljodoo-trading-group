@@ -3609,7 +3609,7 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 const cfg = { apiKey: "AIzaSyC3BQg3ZCdhkNRwchrVk1EUgWcIOTUvU7A", authDomain: "aljodoo-trading-group.firebaseapp.com", projectId: "aljodoo-trading-group", storageBucket: "aljodoo-trading-group.firebasestorage.app", messagingSenderId: "363183271165", appId: "1:363183271165:web:a50e70aec58ad45d396294" };
 let app2; try{ app2 = getApp('agentsSync'); }catch(e){ app2 = initializeApp(cfg, 'agentsSync'); }
@@ -3617,28 +3617,40 @@ const db2 = getFirestore(app2);
 const auth2 = getAuth(app2);
 try{ await signInAnonymously(auth2); }catch(e){}
 window.__jdAgentsSyncOnce = async function(){
-  // قراءة واحدة فقط - بدون onSnapshot
-  const snap = await getDocs(collection(db2, 'agents_kashf'));
+  // قراءة تفاضلية: أول مرة كل المستندات، بعدها المتغيّر فقط + انتظار 5 دقائق بين كل تحديثين
+  const LK='jadou_agents_lastts', CK='jadou_agents_cool';
+  if(Date.now()-Number(localStorage.getItem(CK)||0) < 300000) throw new Error('cooldown');
+  localStorage.setItem(CK, String(Date.now()));
+  const lastTs=Number(localStorage.getItem(LK)||0);
+  const col=collection(db2,'agents_kashf');
+  const snap = await getDocs(lastTs ? query(col, where('updatedAt','>',Timestamp.fromMillis(lastTs))) : col);
   let K='jadou_agents_kashf_v1';
   let S={cycle:30,agents:{}};
   try{ let raw=localStorage.getItem(K); if(raw) S=JSON.parse(raw); }catch(e){}
   if(!S.agents) S.agents={};
-  let n=0;
+  let n=0, maxTs=lastTs;
   snap.forEach(function(d){
     const x=d.data(); if(!x) return;
+    if(x.updatedAt && x.updatedAt.toMillis) maxTs=Math.max(maxTs, x.updatedAt.toMillis());
     const acc=String(x.acc||d.id);
     const sec=x.sec||'الإدارة';
     const key=sec+'|'+acc;
     let a=S.agents[key]; if(!a) a=S.agents[key]={sec:sec,acc:acc,lp:'',cl:0,lc:'',pr:'',nt:''};
-    // آخر حركة - أي نوع
-    if(x.lastDate){ a.dt=x.lastDate; a.ty=x.lastType||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=Number(x.lastAmtDoll||0); }
-    // آخر قبض - قبض فقط
-    if(x.lastQabdhDate){ a.lp=x.lastQabdhDate; a.lqIqd=Number(x.lastQabdhAmtIqd||0); a.lqDoll=Number(x.lastQabdhAmtDoll||0); a.ml=false; }
+    // الاسم والهاتف (كانا لا يُقرآن سابقاً)
+    if(x.name) a.name=String(x.name);
+    if(x.ph) a.ph=String(x.ph);
+    // آخر حركة - أي نوع (يقبل أسماء الحقول القديمة وحقول sync.js)
+    var mDate=x.lastDate||x.dt;
+    if(mDate){ a.dt=mDate; a.ty=x.lastType||x.ty||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=Number(x.lastAmtDoll||0); }
+    // آخر قبض
+    var qDate=x.lastQabdhDate||x.lp;
+    if(qDate){ a.lp=qDate; a.lqIqd=Number(x.lastQabdhAmtIqd||x.lastAmtIqd||0); a.lqDoll=Number(x.lastQabdhAmtDoll||x.lastAmtDoll||0); a.ml=false; }
     n++;
   });
   localStorage.setItem(K, JSON.stringify(S));
-  // إعادة تحميل حتى تظهر القيم الجديدة
-  setTimeout(function(){ location.reload(); }, 600);
+  if(maxTs) localStorage.setItem(LK, String(maxTs));
+  // إعادة تحميل فقط إذا وصل جديد
+  if(n>0) setTimeout(function(){ location.reload(); }, 600);
   return n;
 };
 </script>
