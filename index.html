@@ -3617,32 +3617,7 @@ const db2 = getFirestore(app2);
 const auth2 = getAuth(app2);
 try{ await signInAnonymously(auth2); }catch(e){}
 window.__jdAgentsSyncOnce = async function(){
-  // تقليل القراءات: قراءة واحدة فقط - مستند واحد kashf_summary بدل 968 مستند
-  // قبل: getDocs(collection) = 968 قراءة بالضغطة
-  // هسه: getDoc(kashf_summary) = 1 قراءة بالضغطة
-  try{
-    const { getDoc, doc } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js");
-    const summarySnap = await getDoc(doc(db2, 'agents_kashf', 'kashf_summary'));
-    if(summarySnap.exists()){
-      const data = summarySnap.data();
-      const arr = data.agents || [];
-      let K='jadou_agents_kashf_v1';
-      // مسح القديم: بس اللي عليهم رصيد، حتى #114 اللي رصيده صفر ينمسح
-      let S={cycle:30,agents:{}};
-      arr.forEach(function(x){
-        const acc=String(x.acc||'');
-        const sec=x.sec||'الإدارة';
-        const key=sec+'|'+acc;
-        let a=S.agents[key]; if(!a) a=S.agents[key]={sec:sec,acc:acc,lp:'',cl:0,lc:'',pr:'',nt:''};
-        if(x.name) a.nm=x.name; if(x.phone) a.ph=x.phone; if(x.lastDate){ a.dt=x.lastDate; a.ty=x.lastType||a.ty||''; a.lmIqd=Number(x.lastAmtIqd||0); a.lmDoll=0; }
-        if(x.lastQabdhDate){ a.lp=x.lastQabdhDate; a.lqIqd=Number(x.lastQabdhAmtIqd||0); a.lqDoll=0; a.ml=false; }
-      });
-      localStorage.setItem(K, JSON.stringify(S));
-      setTimeout(function(){ location.reload(); }, 600);
-      return arr.length;
-    }
-  }catch(e){ console.log('ملخص غير موجود، أقرأ الطريقة القديمة: ' + e.message); }
-  // احتياط: إذا الملخص ما موجود بعد (قبل أول مزامنة باجر)، اقرأ الطريقة القديمة
+  // قراءة واحدة فقط - بدون onSnapshot
   const snap = await getDocs(collection(db2, 'agents_kashf'));
   let K='jadou_agents_kashf_v1';
   let S={cycle:30,agents:{}};
