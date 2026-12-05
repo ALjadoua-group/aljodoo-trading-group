@@ -868,6 +868,11 @@ function jdAgentsInit(root){
   if(!S.cycle)S.cycle=30;if(!S.agents)S.agents={};
   function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){msg("تعذّر الحفظ في هذا المتصفح")}}
   var T=jdAgentsIso(new Date());
+  var FL={h:{},g:{}};try{var fr=localStorage.getItem("jadou_agents_flags_v1");if(fr)FL=Object.assign(FL,JSON.parse(fr))}catch(e){}
+  function hid(k){return !!(FL.h&&FL.h[k]===T.slice(0,7))}
+  function lg(k){return !!(FL.g&&FL.g[k])}
+  function saveFl(){try{localStorage.setItem("jadou_agents_flags_v1",JSON.stringify(FL))}catch(e){}}
+  function flPush(k,f,v){if(window.__jdFlagsSave){window.__jdFlagsSave(k,f,v).then(function(){msg("تم الحفظ ومشاركته مع بقية الأجهزة بعد تحديثها")}).catch(function(){msg("حُفظ على هذا الجهاز فقط: تعذّرت المشاركة (تحقق من صلاحيات Firestore)")})}else msg("حُفظ على هذا الجهاز فقط")}
   var tab="today",fsec="",ftype="",q="",lim=50,openK="",onlyBal=true,armK="";
   var elMsg=root.querySelector(".jda-msg"),elList=root.querySelector(".jda-list"),elSec=root.querySelector(".jda-sec"),elFsec=root.querySelector(".jda-fsec"),elFtype=root.querySelector(".jda-ftype"),elFile=root.querySelector(".jda-file"),elQ=root.querySelector(".jda-q"),elTabs=root.querySelector(".jda-tabs"),elCycle=root.querySelector(".jda-cycle"),elOnlyBal=root.querySelector(".jda-onlybal"),elReset=root.querySelector(".jda-reset");
   function msg(t){elMsg.textContent=t}
@@ -877,22 +882,22 @@ function jdAgentsInit(root){
   function st(a){if(!a.lp)return{k:"none",t:"لا قبض مسجّل",r:0.5};var r=jdAgentsDd(T,jdAgentsAdd(a.lp,S.cycle));if(r>0){var s=jdAgentsDd(a.lp,T);var pt=s<=0?"سدّد اليوم":s===1?"سدّد أمس":s<=10?"سدّد قبل "+dur(s):"يستحق التسديد يوم "+jdAgentsFd(jdAgentsAdd(a.lp,S.cycle));return{k:"paid",t:pt,r:r}}if(r===0)return{k:"due",t:"مستحق اليوم",r:0};return{k:"late",t:"متأخر "+dur(-r),r:r}}
   function list(){var hb=false,k,a,all=[];for(k in S.agents){a=S.agents[k];if(a.usd||a.iqd){hb=true;break}}for(k in S.agents){a=S.agents[k];if(fsec&&a.sec!==fsec)continue;if(ftype&&a.ty!==ftype)continue;if(q&&(a.name+" "+a.acc).indexOf(q)<0)continue;if(hb&&onlyBal&&!(a.usd>0||a.iqd>0))continue;all.push({k:k,a:a,s:st(a)})}
     all.sort(function(x,y){return x.s.r-y.s.r});
-    return{all:all,today:all.filter(function(o){return o.s.k!=="paid"&&!(o.a.pr&&o.a.pr>T)}),paid:all.filter(function(o){return o.s.k==="paid"})}}
+    return{all:all,today:all.filter(function(o){return o.s.k!=="paid"&&!(o.a.pr&&o.a.pr>T)&&!hid(o.k)}),legal:all.filter(function(o){return lg(o.k)}),paid:all.filter(function(o){return o.s.k==="paid"})}}
   function row(o){var a=o.a,s=o.s,k=jdAgentsEsc(o.k),bal=[];if(a.usd)bal.push(jdAgentsFm(a.usd)+" $");if(a.iqd)bal.push(jdAgentsFm(a.iqd)+" د.ع");var ph=String(a.ph||"").replace(/[^\d+]/g,"");
     var h='<div class="jda-row"><div class="jda-top" data-a="tog" data-k="'+k+'"><b>'+jdAgentsEsc(a.name)+'</b><span class="jda-b '+s.k+'">'+s.t+'</span></div>'
     +'<div class="jda-m"><span>'+jdAgentsEsc(a.sec)+'</span><span>#'+jdAgentsEsc(a.acc)+'</span>'+(bal.length?'<span>الرصيد: '+bal.join(' + ')+'</span>':'')+'</div>'
     +'<div class="jda-m"><span>'+(a.lp?'آخر قبض'+(a.ml?' (يدوي)':'')+': '+jdAgentsFd(a.lp)+' • قيمة القبض: '+jdAgentsFm(a.lqIqd||a.lq||0)+' د.ع'+(a.lqDoll?(' + '+jdAgentsFm(a.lqDoll)+' $'):'')+'، الاستحقاق: '+jdAgentsFd(jdAgentsAdd(a.lp,S.cycle)):'لا قبض مسجّل')+'</span><span>آخر حركة: '+jdAgentsEsc(a.ty)+' '+jdAgentsFd(a.dt)+' • مبلغها: '+jdAgentsFm(a.lmIqd||0)+' د.ع'+(a.lmDoll?(' + '+jdAgentsFm(a.lmDoll)+' $'):'')+'</span></div>'
     +'<div class="jda-m"><span>الاتصالات: '+(a.cl||0)+(a.lc?' (آخرها '+jdAgentsFd(a.lc)+')':'')+'</span><span>الوعد: '+(a.pr?jdAgentsFd(a.pr):'لم يُحدَّد')+'</span></div>'
     +'<div class="jda-act">'+(ph?'<a href="tel:'+jdAgentsEsc(ph)+'" data-a="num" data-k="'+k+'">'+jdAgentsEsc(a.ph)+'</a>':'<span class="jda-m">لا يوجد رقم هاتف</span>')
-    +'<button data-a="call" data-k="'+k+'">سجّل اتصالاً</button><button data-a="tog" data-k="'+k+'">'+(openK===o.k?'إغلاق':'الموعد والملاحظات')+'</button>'
+    +'<button data-a="call" data-k="'+k+'">سجّل اتصالاً</button><button data-a="nc" data-k="'+k+'">'+(hid(o.k)?"إلغاء إخفاء الوكيل":"عدم الاتصال هذا الشهر")+'</button><button data-a="lg" data-k="'+k+'">'+(lg(o.k)?"إزالة من النشر والدعوى":"إضافة للنشر والدعوى")+'</button><button data-a="tog" data-k="'+k+'">'+(openK===o.k?'إغلاق':'الموعد والملاحظات')+'</button>'
     +(a.ml&&a.mp===T?'<button data-a="undo" data-k="'+k+'">تراجع عن التسديد</button>':'<button class="jda-primary" data-a="ok" data-k="'+k+'">'+(armK===o.k?'اضغط للتأكيد':'تم التسديد')+'</button>')+'</div>';
     if(a.nt&&openK!==o.k)h+='<div class="jda-m">ملاحظة: '+jdAgentsEsc(a.nt)+'</div>';
     if(openK===o.k)h+='<div class="jda-det"><div><label>موعد السداد الذي حدده الوكيل</label><input type="date" data-f="pr" data-k="'+k+'" value="'+jdAgentsEsc(a.pr||"")+'"></div>'
     +'<div><label>ملاحظات</label><textarea data-f="nt" data-k="'+k+'">'+jdAgentsEsc(a.nt||"")+'</textarea></div>'
     +'<div><label>تاريخ القبض</label><input type="date" class="jda-pd" value="'+T+'"> <button class="jda-primary" data-a="pay" data-k="'+k+'">سجّل السداد</button> <button data-a="clr" data-k="'+k+'">مسح السداد</button></div></div>';
     return h+"</div>"}
-  function render(){var L=list(),names={today:"اتصل اليوم",paid:"سدّد",all:"الكل"},h="",i;
-    elTabs.innerHTML=["today","paid","all"].map(function(t){return '<button data-t="'+t+'" class="'+(t===tab?"jda-on":"")+'">'+names[t]+' ('+L[t].length+')</button>'}).join("");
+  function render(){var L=list(),names={today:"اتصل اليوم",paid:"سدّد",all:"الكل",legal:"النشر والدعوى"},h="",i;
+    elTabs.innerHTML=["today","paid","all","legal"].map(function(t){return '<button data-t="'+t+'" class="'+(t===tab?"jda-on":"")+'">'+names[t]+' ('+L[t].length+')</button>'}).join("");
     var arr=L[tab];
     if(!Object.keys(S.agents).length)h='<div class="jda-empty">لا توجد بيانات بعد. اختر القسم ثم اضغط «استيراد تقرير Excel».</div>';
     else if(!arr.length)h='<div class="jda-empty">لا يوجد وكلاء في هذه القائمة.</div>';
@@ -944,6 +949,8 @@ function jdAgentsInit(root){
     if(ac!=="ok")armK="";
     if(ac==="tog"){openK=openK===k?"":k}
     else if(ac==="more"){lim+=50}
+    else if(ac==="nc"){FL.h=FL.h||{};FL.h[k]=hid(k)?"":T.slice(0,7);saveFl();flPush(k,"h",FL.h[k])}
+    else if(ac==="lg"){FL.g=FL.g||{};FL.g[k]=lg(k)?"":1;saveFl();flPush(k,"g",FL.g[k])}
     else if(ac==="call"){a.cl=(a.cl||0)+1;a.lc=T;save()}
     else if(ac==="num"){a.cl=(a.cl||0)+1;a.lc=T;save();setTimeout(render,400);return}
     else if(ac==="ok"){if(armK!==k){armK=k;render();return}armK="";a.pv=a.lp;a.lp=T;a.pr="";a.ml=true;a.mp=T;save();msg("سُجّل تسديد "+a.name+" اليوم")}
@@ -3609,7 +3616,7 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { getFirestore, collection, getDocs, query, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, where, Timestamp, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 const cfg = { apiKey: "AIzaSyC3BQg3ZCdhkNRwchrVk1EUgWcIOTUvU7A", authDomain: "aljodoo-trading-group.firebaseapp.com", projectId: "aljodoo-trading-group", storageBucket: "aljodoo-trading-group.firebasestorage.app", messagingSenderId: "363183271165", appId: "1:363183271165:web:a50e70aec58ad45d396294" };
 let app2; try{ app2 = getApp('agentsSync'); }catch(e){ app2 = initializeApp(cfg, 'agentsSync'); }
@@ -3617,6 +3624,7 @@ const db2 = getFirestore(app2);
 const auth2 = getAuth(app2);
 try{ await signInAnonymously(auth2); }catch(e){}
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+window.__jdFlagsSave = async function(key, field, val){ await setDoc(doc(db2,'agents_kashf_flags','main'), {[field]:{[key]:val}}, {merge:true}); };
 window.__jdAgentsSyncOnce = async function(){
   // قراءة من مجموعة agents_kashf_g (مستند واحد أو القليل لكل قسم) + تفاضلية + انتظار دقيقة
   const LK='jadou_agents_g_lastts', CK='jadou_agents_g_cool';
@@ -3625,6 +3633,8 @@ window.__jdAgentsSyncOnce = async function(){
   const lastTs=Number(localStorage.getItem(LK)||0);
   const col=collection(db2,'agents_kashf_g');
   const snap = await getDocs(lastTs ? query(col, where('updatedAt','>',Timestamp.fromMillis(Math.max(0,lastTs-2000)))) : col);
+  let fl=false;
+  try{ const fs=await getDoc(doc(db2,'agents_kashf_flags','main')); if(fs.exists()){ const ns=JSON.stringify(fs.data()); if(ns!==localStorage.getItem('jadou_agents_flags_v1')){ localStorage.setItem('jadou_agents_flags_v1',ns); fl=true; } } }catch(e){}
   let K='jadou_agents_kashf_v1';
   let S={cycle:30,agents:{}};
   try{ let raw=localStorage.getItem(K); if(raw) S=JSON.parse(raw); }catch(e){}
@@ -3640,15 +3650,15 @@ window.__jdAgentsSyncOnce = async function(){
       let a=S.agents[key]; if(!a) a=S.agents[key]={sec:sec,acc:acc,lp:'',cl:0,lc:'',pr:'',nt:''};
       if(g.name) a.name=String(g.name);
       if(g.ph) a.ph=String(g.ph);
-      if(g.bi!==undefined){ a.iqd=Number(g.bi||0); a.usd=Number(g.bd||0); }
+      if(g.bi!==undefined){ a.iqd=Number(g.bi||0); a.usd=Number(g.bd||0); } else if(g.dt===undefined){ a.iqd=0; a.usd=0; }
       if(g.dt){ a.dt=g.dt; a.ty=g.ty||a.ty||''; a.lmIqd=Number(g.lmIqd||0); a.lmDoll=Number(g.lmDoll||0); }
-      if(g.lp){ if(!a.lp||g.lp>=a.lp){ a.lp=g.lp; a.lqIqd=Number(g.lqIqd||0); a.lqDoll=Number(g.lqDoll||0); a.ml=false; } }
+      if(g.lp){ if(!a.lp||!a.ml||g.lp>=a.lp){ a.lp=g.lp; a.lqIqd=Number(g.lqIqd||0); a.lqDoll=Number(g.lqDoll||0); a.ml=false; } }
       n++;
     });
   });
   localStorage.setItem(K, JSON.stringify(S));
   if(maxTs) localStorage.setItem(LK, String(maxTs));
-  if(n>0) setTimeout(function(){ location.reload(); }, 600);
+  if(n>0||fl) setTimeout(function(){ location.reload(); }, 600);
   return n;
 };
 </script>
