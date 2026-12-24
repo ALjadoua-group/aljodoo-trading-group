@@ -960,8 +960,19 @@ function jdAgentsInit(root){
     else if(ac==="clr"){a.lp="";a.ml=false;save();msg("مُسح تاريخ السداد")}
     render()});
   elList.addEventListener("change",function(e){var f=e.target.getAttribute("data-f"),k=e.target.getAttribute("data-k");if(!f||!S.agents[k])return;S.agents[k][f]=e.target.value;save();render()});
+  var secBox=document.createElement("div");secBox.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:10px";
+  var back=document.createElement("button");back.type="button";back.textContent="→ كل الأقسام";back.style.cssText="padding:10px;margin-bottom:8px;border-radius:12px;border:1px solid #9aa;background:transparent;color:inherit;font:inherit";
+  var wrap=root.querySelector(".jda-wrap"),kids=Array.prototype.slice.call(wrap.children);
+  wrap.insertBefore(secBox,wrap.firstChild);wrap.insertBefore(back,secBox);
+  elSec.style.display="none";elFsec.style.display="none";
+  function showSec(sec){secBox.style.display=sec?"none":"grid";back.style.display=sec?"":"none";kids.forEach(function(x){x.style.display=sec?"":"none"});
+    if(sec){fsec=sec;elSec.value=sec;tab="today";lim=50;q="";elQ.value="";msg("");render();return}
+    secBox.innerHTML="";JD_AGENTS_SECTIONS.forEach(function(x){var n=0,k;for(k in S.agents)if(S.agents[k].sec===x)n++;
+      var b=document.createElement("button");b.type="button";b.style.cssText="padding:22px 8px;border-radius:16px;border:2px solid #0369a1;background:transparent;color:inherit;font:inherit;font-weight:700";
+      b.textContent=x+" ("+n+")";b.onclick=function(){showSec(x)};secBox.appendChild(b)})}
+  back.onclick=function(){showSec("")};
   elCycle.value=S.cycle;
-  render()
+  render();showSec("")
 }
 function AgentsKashf(props){
   var box=M.useRef(null);
@@ -3620,30 +3631,42 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getFirestore, collection, getDocs, query, where, Timestamp, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 const cfg = { apiKey: "AIzaSyC3BQg3ZCdhkNRwchrVk1EUgWcIOTUvU7A", authDomain: "aljodoo-trading-group.firebaseapp.com", projectId: "aljodoo-trading-group", storageBucket: "aljodoo-trading-group.firebasestorage.app", messagingSenderId: "363183271165", appId: "1:363183271165:web:a50e70aec58ad45d396294" };
+// ضع هنا firebaseConfig مال المشروع الجديد (أقسام الهواتف والسوبرماركت والألبسة). طالما null يبقى كل شي مثل قبل.
+const cfgNew = { apiKey: "AIzaSyC24ka8mdQrZcQe3QjyFf3dnLgorLghHjw", authDomain: "jadou-agents.firebaseapp.com", projectId: "jadou-agents", storageBucket: "jadou-agents.firebasestorage.app", messagingSenderId: "191810682064", appId: "1:191810682064:web:23de277af8f0774cdcf2d5" };
+const ADMIN='الإدارة';
+let db3=null;
 let app2; try{ app2 = getApp('agentsSync'); }catch(e){ app2 = initializeApp(cfg, 'agentsSync'); }
 const db2 = getFirestore(app2);
 const auth2 = getAuth(app2);
 try{ await signInAnonymously(auth2); }catch(e){}
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-window.__jdFlagsSave = async function(key, field, val){ await setDoc(doc(db2,'agents_kashf_flags','main'), {[field]:{[key]:val}}, {merge:true}); };
+if(cfgNew){ try{ let app3; try{ app3=getApp('agentsDepts'); }catch(e){ app3=initializeApp(cfgNew,'agentsDepts'); } await signInAnonymously(getAuth(app3)); db3=getFirestore(app3); }catch(e){ console.error('agents depts:',e); } }
+window.__jdFlagsSave = async function(key, field, val){ const isAdm=String(key).indexOf(ADMIN+'|')===0; if(cfgNew&&!isAdm&&!db3) throw new Error('no-db'); await setDoc(doc((db3&&!isAdm)?db3:db2,'agents_kashf_flags','main'), {[field]:{[key]:val}}, {merge:true}); };
 window.__jdAgentsSyncOnce = async function(){
   // قراءة من مجموعة agents_kashf_g (مستند واحد أو القليل لكل قسم) + تفاضلية + انتظار دقيقة
   const LK='jadou_agents_g_lastts', CK='jadou_agents_g_cool';
   if(Date.now()-Number(localStorage.getItem(CK)||0) < 60000) throw new Error('cooldown');
   localStorage.setItem(CK, String(Date.now()));
-  const lastTs=Number(localStorage.getItem(LK)||0);
-  const col=collection(db2,'agents_kashf_g');
-  const snap = await getDocs(lastTs ? query(col, where('updatedAt','>',Timestamp.fromMillis(Math.max(0,lastTs-2000)))) : col);
+  if(cfgNew && !db3) throw new Error('no-db');
   let fl=false;
-  try{ const fs=await getDoc(doc(db2,'agents_kashf_flags','main')); if(fs.exists()){ const ns=JSON.stringify(fs.data()); if(ns!==localStorage.getItem('jadou_agents_flags_v1')){ localStorage.setItem('jadou_agents_flags_v1',ns); fl=true; } } }catch(e){}
   let K='jadou_agents_kashf_v1';
   let S={cycle:30,agents:{}};
   try{ let raw=localStorage.getItem(K); if(raw) S=JSON.parse(raw); }catch(e){}
   if(!S.agents) S.agents={};
-  let n=0, maxTs=lastTs;
+  let n=0; const marks=[];
+  let FLG={h:{},g:{}}; try{ const r=localStorage.getItem('jadou_agents_flags_v1'); if(r) FLG=Object.assign(FLG,JSON.parse(r)); }catch(e){}
+  const before=JSON.stringify(FLG);
+  for(const src of [{db:db2,k:LK,adm:true},{db:db3,k:LK+'_new',adm:false}]){
+  if(!src.db) continue;
+  const lastTs=Number(localStorage.getItem(src.k)||0);
+  const col=collection(src.db,'agents_kashf_g');
+  const snap = await getDocs(lastTs ? query(col, where('updatedAt','>',Timestamp.fromMillis(Math.max(0,lastTs-2000)))) : col);
+  try{ const fs=await getDoc(doc(src.db,'agents_kashf_flags','main')); if(fs.exists()){ const d=fs.data(); for(const f of ['h','g']){ for(const key in (d[f]||{})){ if(!cfgNew || (key.indexOf(ADMIN+'|')===0)===src.adm) FLG[f][key]=d[f][key]; } } } }catch(e){}
+  let maxTs=lastTs;
   snap.forEach(function(d){
     const x=d.data(); if(!x||!x.agents) return;
     if(x.updatedAt && x.updatedAt.toMillis) maxTs=Math.max(maxTs, x.updatedAt.toMillis());
+    if(cfgNew && ((x.sec||ADMIN)===ADMIN)!==src.adm) return;
     const sec=x.sec||'الإدارة';
     Object.keys(x.agents).forEach(function(acc){
       const g=x.agents[acc]||{};
@@ -3657,8 +3680,11 @@ window.__jdAgentsSyncOnce = async function(){
       n++;
     });
   });
+  if(maxTs) marks.push([src.k,maxTs]);
+  }
+  if(JSON.stringify(FLG)!==before){ localStorage.setItem('jadou_agents_flags_v1',JSON.stringify(FLG)); fl=true; }
   localStorage.setItem(K, JSON.stringify(S));
-  if(maxTs) localStorage.setItem(LK, String(maxTs));
+  marks.forEach(function(m){ localStorage.setItem(m[0], String(m[1])); });
   if(n>0||fl) setTimeout(function(){ location.reload(); }, 600);
   return n;
 };
