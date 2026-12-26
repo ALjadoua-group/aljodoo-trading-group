@@ -3603,7 +3603,9 @@ html #reportHeaderBtn,html #jdInsBtn{display:none!important}
       // قراءة واحدة فقط من Firebase - agents_kashf
       if(window.__jdAgentsSyncOnce) window.__jdAgentsSyncOnce().then(function(n){
         btn.textContent='تم التحديث: '+n+' وكيل'; setTimeout(function(){ btn.textContent='تحديث من السيرفر (قراءة واحدة)'; btn.disabled=false; },2000);
-      }).catch(function(e){ btn.textContent='تعذر التحديث'; btn.disabled=false; });
+      }).catch(function(e){ var m=String((e&&(e.code||e.message))||e);
+btn.textContent = m==='cooldown' ? 'محدّث قبل قليل ✓ (انتظر دقيقة)' : m==='no-db' ? 'تعذر الاتصال بمشروع الأقسام' : /resource-exhausted/.test(m) ? 'خلصت حصة القراءة لليوم' : !navigator.onLine ? 'ماكو إنترنت' : 'تعذر التحديث: '+m.slice(0,40);
+btn.disabled=false; });
       else { btn.textContent='المزامنة غير جاهزة - شغل sync.js'; btn.disabled=false; }
     };
     bar.appendChild(btn);
