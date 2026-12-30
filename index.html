@@ -1,6 +1,58 @@
 <!DOCTYPE html>
 <html lang="ar">
 <head>
+<script>
+/* jd-zip: ضغط البيانات الكبيرة داخل localStorage حتى لا تمتلئ ذاكرة الآيفون */
+(function(){
+  try{
+    var P=Storage.prototype, get0=P.getItem, set0=P.setItem, TAG='\u0001jz1:', MIN=20000, MAX=55000, cache={};
+    function zip(str){
+      var b=new TextEncoder().encode(str), d=new Map(), next=256, out=[], w=b[0], i, k, c;
+      for(i=1;i<b.length;i++){
+        k=w*256+b[i]; c=d.get(k);
+        if(c!==undefined){ w=c; continue; }
+        out.push(w);
+        if(next<MAX) d.set(k,next++); else { d.clear(); next=256; }
+        w=b[i];
+      }
+      out.push(w);
+      var s=''; for(i=0;i<out.length;i+=8192) s+=String.fromCharCode.apply(null,out.slice(i,i+8192));
+      return TAG+s;
+    }
+    function unzip(z){
+      var t=[], i, c, e, prev=null, parts=[], len=0, next=256;
+      for(i=0;i<256;i++) t[i]=[i];
+      for(i=TAG.length;i<z.length;i++){
+        c=z.charCodeAt(i);
+        if(prev){
+          if(next<MAX){ e=c<next?t[c]:null; t[next++]=prev.concat((e||prev)[0]); }
+          else { next=256; }
+        }
+        e=t[c]; parts.push(e); len+=e.length; prev=e;
+      }
+      var b=new Uint8Array(len), p=0;
+      for(i=0;i<parts.length;i++){ b.set(parts[i],p); p+=parts[i].length; }
+      return new TextDecoder().decode(b);
+    }
+    P.getItem=function(key){
+      var raw=get0.call(this,key);
+      if(this!==window.localStorage || raw===null || raw.indexOf(TAG)!==0) return raw;
+      var h=cache[key]; if(h&&h.raw===raw) return h.val;
+      var val=unzip(raw); cache[key]={raw:raw,val:val}; return val;
+    };
+    P.setItem=function(key,value){
+      var v=String(value);
+      if(this!==window.localStorage || v.length<MIN) return set0.call(this,key,v);
+      var h=cache[key], raw=(h&&h.val===v)?h.raw:zip(v);
+      set0.call(this,key,raw); cache[key]={raw:raw,val:v};
+    };
+    /* ضغط البيانات الموجودة حالياً لتفريغ مساحة فوراً */
+    Object.keys(localStorage).forEach(function(k){
+      try{ var r=get0.call(localStorage,k); if(r && r.length>=MIN && r.indexOf(TAG)!==0) localStorage.setItem(k,r); }catch(e){}
+    });
+  }catch(e){ console.warn('jd-zip',e); }
+})();
+</script>
 <script id="jd-latin-digits">
 /* كل الأرقام بالصيغة اللاتينية 2000 في كل البرنامج: عرضاً وكتابةً */
 (function(){
